@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="ModaLab’da futbolka va hudi uchun rang, bichim va naqsh tanlang. O‘z rasmingizni qo‘shing, qo‘lda chizing va eskizni saqlang.">
-<title>ModaLab | Kiyim ustaxonasi</title>
-<link rel="stylesheet" href="studio.css?v=2">
+<meta name="description" content="ModaLab’da futbolka va hudini 3D ko‘rinishda aylantiring. Kiyim uchun rang, bichim va naqsh tanlang. O‘z rasmingizni qo‘shing, qo‘lda chizing va eskizni saqlang.">
+<title>ModaLab | 3D kiyim ustaxonasi</title>
+<link rel="stylesheet" href="studio.css?v=30">
 <link rel="preload" as="image" href="models.webp">
 <link rel="preload" as="image" href="poppy.webp">
-<script src="studio.js" defer></script>
+<script defer src="garment.js?v=30"></script>
+<script defer src="view3d.js?v=30"></script>
+<script defer src="studio.js?v=30"></script>
 </head>
 <body>
 <header><div class="mast">
@@ -34,7 +36,8 @@
 <div class="lab">Mato rangi <output id="colorname"></output></div>
 <div class="swatches" data-color="body"></div>
 </div>
-<div class="row"><div class="lab">Bichim</div><div class="choices" data-k="fit"><button>Ixcham</button><button>Oddiy</button><button>Keng</button></div></div>
+<div class="row"><div class="lab">Bichim<button id="sizeMode" class="text" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7.5 12V5.5a1.5 1.5 0 1 1 3 0V11 3.5a1.5 1.5 0 1 1 3 0V11 5a1.5 1.5 0 1 1 3 0v7-4a1.5 1.5 0 1 1 3 0v8a6 6 0 0 1-6 6H12c-2.3 0-3.7-1.2-5.3-3.3l-4-5a1.6 1.6 0 0 1 2.4-2.1L7.5 14Z"/></svg>Qo‘lda sozlash</button></div><div class="choices" data-k="fit"><button>Ixcham</button><button>Oddiy</button><button>Keng</button></div></div>
+<div id="manualSize" class="field" hidden><label class="lab" for="width">Kiyim eni<output id="widthout">100%</output></label><input id="width" type="range" min="78" max="110" value="100"><p class="tip">Tutqichlarni tortib enini, bo‘yini va futbolka yengini o‘zgartiring.</p></div>
 <div class="row"><label for="len" class="lab">Kiyim uzunligi <output id="lenout"></output></label><input type="range" id="len" min="0" max="100" value="60"></div>
 <details id="extra"><summary>Yeng va yoqa</summary>
 <div class="field"><label class="lab" for="arm">Yeng uzunligi <output id="armout"></output></label><input type="range" id="arm" min="0" max="100" value="33"></div>
@@ -43,15 +46,20 @@
 </section>
 <section hidden><h2>Rang va mato</h2><div class="row"><div class="lab">Asosiy rang</div><div class="swatches" data-color="body"></div></div>
 <div class="row"><div class="lab">Yeng rangi</div><div class="swatches" data-color="trim"></div><button id="unify" class="text">Asosiy rang bilan bir xil</button></div>
-<div class="row"><div class="lab">Naqsh</div><div class="choices" data-k="pat"><button>Sidirg‘a</button><button>Chiziq</button><button>Katak</button></div></div>
+<div class="row"><div class="lab">Naqsh</div><div class="choices" data-k="pat"><button>Sidirg‘a</button><button>Chiziq</button><button>Katak</button><button>Nuqta</button><button>Romb</button><button>Tik chiziq</button></div>
+<div id="patternOptions" class="field" hidden><div class="lab">Naqsh rangi</div><div class="swatches" data-color="patternColor"></div>
+<label class="lab" for="spacing">Naqsh oralig‘i</label><input type="range" id="spacing" min="12" max="62">
+<label class="lab" for="strength">Naqsh yorqinligi</label><input type="range" id="strength" min="12" max="100"></div></div>
 </section>
 <section hidden><h2>Bezak</h2>
 <div class="field"><div class="lab sideLabel"></div><div id="motifs" class="models"><button><span class="blossom"></span>Lolaqizg‘aldoq</button><button><span class="none" aria-hidden="true"></span>Bezaksiz</button></div></div>
 <div class="field"><input type="file" accept="image/png,image/jpeg,image/webp" id="upload" hidden><button id="choose" class="box">Rasm qo‘shish</button><small>PNG, JPG yoki WebP</small></div>
-<div id="adjust"><div class="row"><label for="scale" class="lab">Bezak kattaligi</label><input id="scale" type="range" min="8" max="78"></div>
-<div class="field"><label for="xp" class="lab">Chapga yoki o‘ngga</label><input id="xp" type="range" min="12" max="88"></div>
+<div id="adjust"><div class="field" id="masks" hidden><div class="lab">Rasm shakli</div><div class="choices" data-each="mask"><button>Asli</button><button>Doira</button><button>Ravoq</button></div></div>
+<div class="quick"><button id="motifCenter" class="box"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg>Markazga</button><button class="box" id="flip" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20M9 5v14H2zm6 0v14h7Z"/></svg>Akslantirish</button></div>
+<div class="row"><label for="scale" class="lab">Bezak kattaligi</label><input id="scale" type="range" min="8" max="78"></div>
+<div class="field"><label class="lab" for="turn">Bezak burchagi<output id="turnout">0°</output></label><input type="range" id="turn" min="-180" max="180" value="0"></div><div class="field"><label for="xp" class="lab">Chapga yoki o‘ngga</label><input id="xp" type="range" min="12" max="88"></div>
 <div class="field"><label for="yp" class="lab">Yuqoriga yoki pastga</label><input id="yp" type="range" min="14" max="90"></div>
-<p class="tip">Bezakni kiyim ustida barmog‘ingiz bilan ham surishingiz mumkin.</p></div>
+<button type="button" class="text copySide"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5h8l-3-3m3 3-3 3M5 7v13h12v-8M9 10h11v11"/></svg>Boshqa tomonga nusxalash</button><p class="tip">Bir barmoq bilan bezakni suring. Ikki barmoq bilan kattalashtiring yoki burang.</p></div>
 </section>
 <section hidden><h2>Yozuv</h2>
 <div class="field"><label for="letter" class="lab sideLabel"></label><input type="text" id="letter" maxlength="32" placeholder="O‘z so‘zingizni yozing" autocomplete="off"></div>
@@ -59,31 +67,57 @@
 <div class="field"><div class="lab">Yozuv rangi</div><div class="swatches" data-color="typeink"></div></div>
 <div class="field"><label class="lab" for="size">Harf kattaligi</label><input type="range" min="2" max="18" id="size"></div>
 <div class="field"><label for="ypos" class="lab">Yozuv joyi</label><input id="ypos" type="range" min="15" max="92"></div>
-<p class="tip">Yozuvni joyiga surish uchun kiyim ustida barmog‘ingizni yurgizing.</p>
+<div class="field"><label class="lab" for="textTurn">Yozuv burchagi<output id="textTurnout">0°</output></label><input type="range" id="textTurn" min="-180" max="180" value="0"></div>
+<div class="quick"><button id="textCenter" class="box"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg>Markazga</button><button class="box" id="outline" aria-pressed="false">Kontur</button></div>
+<button type="button" class="text copySide"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5h8l-3-3m3 3-3 3M5 7v13h12v-8M9 10h11v11"/></svg>Boshqa tomonga nusxalash</button><p class="tip">Yozuvni bir barmoq bilan suring. Ikki barmoq bilan kattalashtiring yoki burang.</p>
 </section>
 <section hidden><h2>Qo‘lda chizish</h2>
 <div class="field"><div class="lab sideLabel"></div><div class="choices" id="tools"><button>Qalam</button><button>O‘chirg‘ich</button></div></div>
+<div class="field"><div class="lab">Chiziq turi</div><div class="choices" data-k="stroke"><button>Tekis</button><button>Marker</button><button>Uzuq</button></div>
+<button class="box extraTool" id="mirrorInk" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20M9 5v14H2zm6 0v14h7Z"/></svg>Simmetrik chizish</button></div>
 <div class="row"><div class="lab">Qalam rangi</div><div class="swatches" data-color="ink"></div></div>
 <div class="row"><label class="lab" for="brush">Chiziq qalinligi <output id="brushout"></output></label><input type="range" min="1" max="28" id="brush"></div>
-<div class="row"><button id="clean" class="box">Chiziqlarni tozalash</button></div>
+<button type="button" class="text copySide"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5h8l-3-3m3 3-3 3M5 7v13h12v-8M9 10h11v11"/></svg>Boshqa tomonga nusxalash</button><div class="row"><button id="clean" class="box">Chiziqlarni tozalash</button></div>
 <p class="tip">Chizgan chiziqlaringizni o‘chirishingiz mumkin. Naqsh va yozuv o‘z joyida qoladi.</p></section>
 <section hidden><h2>Tikuvchiga izoh</h2><div class="field"><label for="note" class="lab">Mato, o‘lcham va istaklar</label><textarea rows="6" id="note" maxlength="180" placeholder="Masalan, M o‘lcham, yumshoq paxta. Yoqa biroz qalin bo‘lsin."></textarea></div><p class="tip">Izoh eskiz rasmiga qo‘shiladi. Sayt buyurtma yubormaydi.</p></section>
 </aside>
 <div class="workspace" aria-label="Kiyim ko‘rinishi">
-<div class="toolbar"><div id="sides" class="switch"><button aria-pressed="true">Oldi</button><button aria-pressed="false">Orqasi</button></div></div>
-<div id="stage"><canvas id="board" width="1080" height="1080" aria-label="Kiyimning tahrirlanadigan ko‘rinishi"></canvas><div id="loading" role="status">Mato yuklanmoqda…</div></div>
+<div class="toolbar">
+<div id="views" class="switch" aria-label="Ko‘rinish"><button aria-pressed="false">2D</button><button aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10"/></svg>3D</button></div>
+<div id="sides" class="switch"><button aria-pressed="true">Oldi</button><button aria-pressed="false">Orqasi</button></div>
+<div class="viewtools">
+<button id="spin" aria-label="Avtomatik aylantirish" title="Avtomatik aylantirish" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6C4.5 6.9 2 9.2 2 12c0 3.3 4.5 6 10 6s10-2.7 10-6c0-2.8-2.5-5.1-6-6M8 14l4 4-4 4"/><path d="M11 8l5 3-5 3z" fill="currentColor"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 7v10m6-10v10"/><circle cx="12" cy="12" r="10"/></svg></button>
+<button id="expand" aria-label="To‘liq ekran" title="To‘liq ekran" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3v6H3m12-6v6h6M3 15h6v6m12-6h-6v6"/></svg></button>
+</div></div>
+<div id="stage"><div id="object">
+<canvas id="model3d" width="1080" height="1080" tabindex="0" aria-label="3D kiyim. Barmoq bilan suring yoki klaviaturadagi yo‘nalish tugmalaridan foydalaning."></canvas><canvas id="board" hidden width="1080" height="1080" aria-label="Kiyimning tahrirlanadigan ko‘rinishi"></canvas><div id="handles" hidden>
+<button data-axis="width" aria-label="Kiyim enini torting"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h20m-5-5 5 5-5 5M7 7l-5 5 5 5"/></svg></button>
+<button data-axis="len" aria-label="Kiyim bo‘yini torting"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h20m-5-5 5 5-5 5M7 7l-5 5 5 5"/></svg></button>
+<button data-axis="arm" aria-label="Futbolka yengini torting"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h20m-5-5 5 5-5 5M7 7l-5 5 5 5"/></svg></button></div>
+</div><div id="loading" role="status">Mato yuklanmoqda…</div></div>
+<div class="modeTip" id="modes"><button id="orbit" aria-pressed="true" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7.5 12V5.5a1.5 1.5 0 1 1 3 0V11 3.5a1.5 1.5 0 1 1 3 0V11 5a1.5 1.5 0 1 1 3 0v7-4a1.5 1.5 0 1 1 3 0v8a6 6 0 0 1-6 6H12c-2.3 0-3.7-1.2-5.3-3.3l-4-5a1.6 1.6 0 0 1 2.4-2.1L7.5 14Z"/></svg><span>Aylantirish</span></button><button id="editMode" aria-pressed="false" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12h20M12 2v20m-3-3 3 3 3-3M9 5l3-3 3 3m4 4 3 3-3 3M5 9l-3 3 3 3"/></svg><span>Surish</span></button><span id="hint" aria-live="polite">Barmoq bilan aylantiring</span></div>
 <div class="bottom"><div class="history">
 <button id="undo" aria-label="Ortga qaytarish" title="Ortga qaytarish" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M3 10h10q7 0 7 7v2"/></svg></button>
 <button id="redo" aria-label="Qayta bajarish" title="Qayta bajarish" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 4 6 6-6 6m6-6H11q-7 0-7 7v2"/></svg></button></div>
 <div class="zoom"><button id="out" aria-label="Kichraytirish"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button id="ratio" title="Asl o‘lcham">100%</button><button id="in" aria-label="Kattalashtirish"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button></div>
-<button id="reset" title="Yangi dizayn" aria-label="Yangi dizayn"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7V3m0 4h5m-5 0a8 8 0 1 1-1 8"/></svg><span>Yangidan</span></button>
+<div class="bottomtools"><button id="recenter" title="Ko‘rinishni tiklash" aria-label="Ko‘rinishni tiklash"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="7.5"/></svg></button>
+<button id="reset" title="Yangi dizayn" aria-label="Yangi dizayn"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 7V3m0 4h5m-5 0a8 8 0 1 1-1 8"/></svg><span>Yangidan</span></button></div>
 </div></div>
 </main>
 <noscript>Eskiz chizish uchun brauzerda JavaScript’ni yoqing.</noscript>
 <div id="status" role="status" hidden></div>
 <dialog id="pop" aria-labelledby="heading"><div class="dtop"><h2 id="heading"></h2><button id="close" aria-label="Yopish"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg></button></div>
-<div id="export" hidden><canvas id="result" width="2000" height="1480"></canvas><p class="tip" id="savedtext"></p><div class="actions"><button class="box" id="keepsake">Eskizlarimga saqlash</button><a download="ModaLab-eskiz.png" id="png" class="primary">PNG’ni yuklash</a></div></div>
+<div id="export" hidden><div class="choices" id="formats"><button aria-pressed="true">Oldi va orqasi</button><button aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5m-9 5v10"/></svg>3D tasvir</button></div><canvas id="result" width="2000" height="1480"></canvas><p class="tip" id="savedtext"></p><div class="actions"><button class="box" id="keepsake">Eskizlarimga saqlash</button><a download="ModaLab-eskiz.png" id="png" class="primary">PNG’ni yuklash</a></div></div>
 <div id="saved" hidden></div>
-<div id="guide" hidden><h3>Birinchi eskizingiz</h3><p>Futbolka yoki hudini tanlang. Mato va yengga alohida rang bera olasiz. «Bezak» bo‘limida tayyor gulni suring yoki o‘z rasmingizni yuklang.</p><p>«Chizish» orqali barmoq yoki sichqoncha bilan mato ustiga chizing. «Orqasi»ni tanlab, kiyimning ikkinchi tomonini ham bezating.</p><h3>Saqlash</h3><p>«Saqlash»ni bosing. «Eskizlarim»da shu brauzerda qayta tahrirlash uchun nusxa qoladi. PNG faylida ikki tomon va izoh birga chiqadi.</p><p>Chizma va rasmlar qurilmangizda qoladi. Tayyor kiyim o‘lchamlarini tikuvchi bilan kelishing.</p></div>
+<div id="guide" hidden>
+<h3>Kiyimni boshqarish</h3>
+<p>3D rejimida kiyimni bir barmoq yoki sichqoncha bilan aylantiring. Ikki barmoq bilan ko‘rinishni suring va yaqinlashtiring. Kompyuterda g‘ildirak bilan kattalashtiring, Shift tugmasini bosib suring. Ikki marta tegsangiz, markazga qaytadi.</p>
+<p>«Kiyim» bo‘limidagi «Qo‘lda sozlash»ni bosing. Enini va uzunligini o‘zgartirish uchun kiyim chetidagi tutqichlarni torting. Futbolka yengini ham cho‘zish mumkin.</p>
+<h3>Bezak va chizish</h3>
+<p>«Bezak»da rasm yuklang. «Yozuv»da o‘z matningizni kiriting. Bezak yoki yozuvni bir barmoq bilan suring, ikki barmoq bilan kattalashtiring yoki burang. «Aylantirish» tugmasi orqali kiyimning o‘zini burishingiz mumkin.</p>
+<p>«Chizish»da qalam yoki o‘chirg‘ichni tanlab, mato ustida chizing. Qarama-qarshi tarafga o‘tish uchun «Oldi» yoki «Orqasi»ni bosing. «2D»da kiyimni tekis ko‘rasiz.</p>
+<h3>Saqlash</h3>
+<p>«Saqlash» orqali ikki tomon va izohni bitta PNG faylga yoki hozirgi 3D burchakni alohida rasmga yuklang. «Eskizlarim»dagi nusxalar faqat shu brauzerda qoladi. Mato va aniq o‘lchamlarni tikuvchi bilan kelishing.</p>
+</div>
 </dialog>
 </body></html>
