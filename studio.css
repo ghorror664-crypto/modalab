@@ -20,7 +20,7 @@ button:active:not(:disabled),a.primary:active{transform:scale(.97)}
 button:disabled{color:var(--edge);background:var(--mist);border-color:var(--stroke);cursor:not-allowed}
 button[aria-busy=true]{cursor:wait}
 svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.65;fill:none;stroke-linejoin:round;stroke-linecap:round}
-.primary,.primary:visited{background:var(--active);color:var(--surface);padding-inline:20px}
+button.primary,a.primary,a.primary:visited{background:var(--active);color:var(--surface);padding-inline:20px}
 .primary:hover:not(:disabled){background:var(--brand);color:var(--surface)}
 header{border-bottom:1px solid var(--stroke)}
 .mast,main{width:100%;max-width:1680px;margin-inline:auto}
