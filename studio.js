@@ -28,7 +28,7 @@ const q=()=>s.sides[side],painted=new Map(),historyBack=[],historyNext=[],files=
 let side=0,pane=0,eraser=0,zoom=1,ready=false,notifyTime,storeTime,storeWarn=false;
 let is3d=true, tailoring=false, orbitMode=false, spinning=false, wide=false;
 const iconNames=['Futbolka','Hudi'];
-function note(t){$('#status').hidden=false;$('#status').textContent=t;clearTimeout(notifyTime);notifyTime=setTimeout(()=>$('#status').hidden=true,3600)}
+function note(t){$('#status').hidden=false;$('#status').textContent=t;clearTimeout(notifyTime);notifyTime=setTimeout(()=>$('#status').hidden=true,2600)}
 const select=(el,v)=>Array.from(el.querySelectorAll('button')).forEach((b,i)=>pressed(b,i===v));
 const pressed=(el,on)=>el.setAttribute('aria-pressed',String(!!on));
 const wire=(el,fn)=>Array.from(el.querySelectorAll('button')).forEach((b,i)=>b.onclick=()=>fn(i,b));
@@ -234,14 +234,20 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSpin()
 
 const editing=()=>pane===2||pane===3||pane===4;
 const hasSubject=()=>pane===4||(pane===2&&q().motif!==1)||(pane===3&&!!q().letter);
-function togglePane(ix){
+function togglePane(ix,byTap=false){
+  const again=ix===pane;
+  if(again&&byTap&&phone.matches){chooseSheet(true,true);return}
   stopSpin();if(tailoring) setZoom(1,0,0);
   tailoring=false;orbitMode=false;
   pane=ix;select($('#tabs'),ix);all('#panes section').forEach((p,i)=>p.hidden=i!==ix);
+  all('.paneTitle').forEach((el,i)=>el.hidden=i!==ix);
+  chooseSheet(again,byTap);
   updateTools();
 }
 function updateTools(){
   const tools=editing()&&hasSubject(),turning=orbitMode||!tools;
+  stage.closest('.workspace').classList.toggle('edit',tools);
+  stage.querySelector('canvas:not([hidden])')?.setAttribute('title',turning?(is3d?'Aylantirish uchun suring':'Suring yoki kattalashtiring'):pane===4?'Mato ustiga chizing':'Surib joylashtiring');
   stage.dataset.tool=turning?'turn':pane===4?'ink':'move';
   $('#orbit').hidden=$('#editMode').hidden=!tools;
   $('#orbit span').textContent=is3d?'Aylantirish':'Ko‘rinish';
@@ -263,6 +269,8 @@ function sync(bits=3){
   all('.swatches').forEach(g=>{
     let k=g.dataset.color,c=k==='typeink'?q().typeink:s[k];select(g,colors.indexOf(c));
     g.querySelector('input').value=c;
+    g.querySelector('.custom').classList.toggle('picked',!colors.includes(c));
+    g.querySelector(".custom").style.setProperty("--custom-dye",colors.includes(c)?"var(--surface)":c);
   });
   $('#colorname').textContent=names[colors.indexOf(s.body)]||s.body;
   $('#armout').textContent=s.arm<32?'Qisqa':s.arm<68?'O‘rtacha':'Uzun';
@@ -278,7 +286,7 @@ function sync(bits=3){
   all('.copySide').forEach(btn=>btn.disabled=!hasSubject()||pane===4&&!q().marks.length);
   $('#undo').disabled=!historyBack.length;$('#redo').disabled=!historyNext.length;
   for(const t of s.sides)if(t.motif===2&&t.url){let im=readImg(t.url);if(!im.complete)im.onload=()=>redraw()}
-  updateTools();
+  renderFields();updateTools();
   clearTimeout(storeTime);storeTime=setTimeout(persist,260);
   if(bits)redraw(bits);
 }
@@ -289,10 +297,10 @@ function bind(el,set){
 }
 wire($('#model'),i=>{if(i!==s.model)change(()=>{s.model=i;side=0;if(tailoring)faceTo(0);else resetView()})});
 wire($('#tabs'),i=>{
-  togglePane(i);sync(0);
+  togglePane(i,true);sync(0);
   let u=new URL(location.href);u.hash=['kiyim','rang','bezak','yozuv','chizish','izoh'][i];
   try{history.replaceState(null,'',u)}catch{}
-  if(matchMedia('(max-width:52rem)').matches&&window.scrollY>64)window.scrollTo(0,0);
+
 });
 wire($('#views'),i=>setView(!!i));
 wire($('#sides'),i=>{faceTo(i);sync(is3d?0:3)});
@@ -318,7 +326,7 @@ for(const well of all('.swatches')){
     let b=document.createElement('button');b.style.setProperty('--dye',color);
     b.setAttribute('aria-label',names[i]);b.title=names[i];b.onclick=()=>change(()=>pick(color));well.appendChild(b);
   });
-  let c=document.createElement('input');c.type='color';c.title='Boshqa rang';c.setAttribute('aria-label',c.title);well.appendChild(c);bind(c,pick);
+  let c=document.createElement('input');c.type='color';c.title='Boshqa rang';c.setAttribute('aria-label',c.title);const custom=document.createElement('span');custom.className='custom';custom.append(c);well.appendChild(custom);bind(c,pick);
 }
 $('#unify').onclick=()=>change(()=>{s.link=true;s.trim=s.body});
 $('#clean').onclick=()=>change(()=>q().marks=[]);
@@ -366,6 +374,7 @@ function setZoom(n,x=panX,y=panY){
   panX=clamp(x,-lim,lim);panY=clamp(y,-lim,lim);
   object.style.transform='translate('+100*panX+'%,'+100*panY+'%) scale('+zoom+')';
   $('#ratio').textContent=Math.round(zoom*100)+'%';
+  $('#zoomMenu').setAttribute('aria-label','Masshtab '+$('#ratio').textContent);
   $('#out').disabled=zoom<=.60;$('#in').disabled=zoom>=3.2;
   updateTools();
 }
@@ -394,7 +403,9 @@ function setWide(on){
   pressed($('#expand'),wide);
   $('#expand').title=wide?'To‘liq ekrandan chiqish':'To‘liq ekran';
   $('#expand').setAttribute('aria-label',$('#expand').title);
-  for(const el of [$('#panes'),$('#tabs'),$('header')])el.inert=on;
+  for(const el of [$('.inspector'),$('header')])el.inert=on;
+  if(on) setLens(false);
+  $('#expand').focus({preventScroll:true});
 }
 $('#expand').onclick=()=>setWide(!wide);
 function stopSpin(){
@@ -630,6 +641,7 @@ function renderOutput(cv){
 async function savePicture(which){
   const id=++exportId,link=$('#png'),status=$('#savedtext'),cv=$('#result');
   select($('#formats'),which);
+  cv.setAttribute('aria-label',which?'Tanlangan burchakdan 3D tasvir':'Kiyimning old va orqa ko‘rinishi');
   link.removeAttribute('href');link.setAttribute('aria-disabled','true');status.textContent='Rasm tayyorlanmoqda…';
   if(which)renderOutput(cv);else sheetOutput(cv);
   const png=await new Promise(r=>cv.toBlob(r,'image/png'));
@@ -681,6 +693,130 @@ $('#gallery').onclick=()=>{
   });
   modal('saved','Eskizlarim');
 };
+
+// The canvas and the settings scroll independently. The same six panels
+// and the same live design remain mounted across device rotations.
+const phone=matchMedia('(max-width:52rem) and (orientation:portrait), (max-width:42rem)');
+const shell=$('main'),panel=$('#panes'),pull=$('#pull'),lens=$('#zoomMenu');
+let sheet='normal',lastSheet='normal',dragBar=null,skipTap=false;
+const toolsNav=all('#tabs button');
+toolsNav.forEach((tab,i)=>{
+  const target=all('#panes section')[i];
+  target.id='panel-'+i;tab.setAttribute('aria-controls',target.id);
+});
+function sizeSheet(val){
+  sheet=val;
+  const mobile=phone.matches, folded=mobile&&sheet==='folded';
+  if(!folded&&mobile)lastSheet=sheet;
+  shell.dataset.sheet=mobile?sheet:'normal';
+  panel.inert=folded;
+  pull.title=sheet==='tall'?'Panelni kichraytirish':'Panelni kengaytirish';
+  pull.setAttribute('aria-label',pull.title);
+  toolsNav.forEach((tab,i)=>{
+    tab.setAttribute('aria-expanded',String(i===pane&&!folded));
+    pressed(tab,i===pane);
+  });
+  if(folded&&document.activeElement===pull)toolsNav[pane].focus({preventScroll:true});
+}
+function chooseSheet(again,byTap){
+  setLens(false);
+  if(phone.matches&&byTap&&again&&sheet!=='folded'){
+    sizeSheet('folded');return;
+  }
+  if(!again||!byTap)panel.scrollTop=0;
+  sizeSheet(byTap&&phone.matches?lastSheet:'normal');
+}
+pull.onclick=e=>{
+  if(skipTap&&e.detail){skipTap=false;return}
+  sizeSheet(sheet==='tall'?'normal':'tall');
+};
+pull.addEventListener('pointerdown',e=>{
+  if(e.button||!phone.matches)return;
+  skipTap=false;
+  pull.setPointerCapture(e.pointerId);
+  dragBar={id:e.pointerId,y:e.clientY,height:$('.inspector').offsetHeight};
+});
+pull.addEventListener('pointermove',e=>{
+  if(!dragBar||e.pointerId!==dragBar.id)return;
+  const change=dragBar.y-e.clientY;
+  if(!skipTap&&Math.abs(change)<5)return;
+  skipTap=true;
+  const px=clamp(dragBar.height+change,40,shell.clientHeight*.62);
+  shell.style.setProperty('--pulled',px+'px');
+});
+function finishPull(e){
+  if(!dragBar||e.pointerId!==dragBar.id)return;
+  const dy=dragBar.y-e.clientY;dragBar=null;
+  shell.style.removeProperty('--pulled');
+  if(e.type==='pointerup'&&skipTap&&Math.abs(dy)>24){
+    sizeSheet(dy>0?'tall':sheet==='tall'&&-dy<shell.clientHeight*.31?'normal':'folded');
+  }
+}
+for(const k of ['pointerup','pointercancel','lostpointercapture'])pull.addEventListener(k,finishPull);
+pull.addEventListener('keydown',e=>{
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'){
+    e.preventDefault();sizeSheet(e.key==='ArrowUp'?'tall':'normal');
+  }
+});
+function setLens(on){
+  lens.setAttribute('aria-expanded',String(on));
+  $('.bottomtools').classList.toggle('opened',on);
+}
+lens.onclick=()=>setLens(lens.getAttribute('aria-expanded')!=='true');
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.bottomtools')&&lens.getAttribute('aria-expanded')==='true')setLens(false)});
+document.addEventListener('focusin',e=>{if(!e.target.closest('.bottomtools'))setLens(false)});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||pop.open)return;
+  if(lens.getAttribute('aria-expanded')==='true'){setLens(false);lens.focus();e.stopImmediatePropagation()}
+  else if(!wide&&!tailoring&&!spinning&&phone.matches&&sheet!=='folded'){sizeSheet('folded');toolsNav[pane].focus()}
+},true);
+phone.addEventListener('change',()=>{setLens(false);sizeSheet('normal')});
+// A slim progress mark shows that below-the-fold controls are available,
+ // including inside mobile webviews which suppress native scrollbars.
+const inspector=panel.parentElement;
+function markScroll(){
+  const h=panel.clientHeight,n=panel.scrollHeight;
+  if(!phone.matches||h<30||n-h<2){inspector.style.removeProperty('--thumb-h');return}
+  const length=Math.max(20,(h-8)*h/n);
+  const position=panel.offsetTop+4+Math.min(1,Math.max(0,panel.scrollTop/(n-h)))*(h-8-length);
+  inspector.style.setProperty('--thumb-y',position.toFixed(1)+'px');
+  inspector.style.setProperty('--thumb-h',length.toFixed(1)+'px');
+}
+panel.addEventListener('scroll',markScroll,{passive:true});
+if('ResizeObserver' in window){
+  const observeControls=new ResizeObserver(markScroll);
+  observeControls.observe(panel);
+  for(const el of all('#panes section'))observeControls.observe(el);
+}
+const ranges=all('input[type=range]');
+function renderFields(){
+  for(const el of ranges){
+    const percent=100*(+el.value-Number(el.min))/(Number(el.max)-Number(el.min));
+    el.style.setProperty('--fill',percent+'%');
+  }
+  $('.history').classList.toggle('empty',!historyBack.length&&!historyNext.length);
+}
+$('#extra').addEventListener('toggle',()=>{
+  if($('#extra').open&&pane===0)$('#extra').scrollIntoView({block:'nearest',inline:'nearest'});
+});
+panel.addEventListener('focusin',e=>{
+  if(!phone.matches||!e.target.matches('textarea,input[type=text]'))return;
+  if(window.visualViewport&&window.visualViewport.height<570)sizeSheet('tall');
+  e.target.scrollIntoView({block:'nearest',inline:'nearest'});
+});
+if(window.visualViewport){
+  const trackKeyboard=()=>{
+    const editingField=document.activeElement?.matches('textarea,input[type=text]');
+    const small=editingField&&visualViewport.height<window.innerHeight*.8;
+    if(small)document.body.style.setProperty('--available',visualViewport.height+'px');
+    else document.body.style.removeProperty('--available');
+    if(editingField&&phone.matches)document.activeElement.scrollIntoView({block:'nearest',inline:'nearest'});
+  };
+  visualViewport.addEventListener('resize',trackKeyboard);
+  panel.addEventListener('focusout',()=>document.body.style.removeProperty('--available'));
+}
+
+
 window.addEventListener('pagehide',persist);
 togglePane(Math.max(0,['kiyim','rang','bezak','yozuv','chizish','izoh'].indexOf(location.hash.slice(1))));
 sync(0);$('#save').disabled=true;
