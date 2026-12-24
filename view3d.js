@@ -178,6 +178,7 @@ window.createStudioView=function createStudioView(canvas){
       const det=(C-A)*(F-B)-(E-A)*(D-B);
       if(abs(det)<1e-6)continue;
       const pic=pixels[v[a+8]],data=pic.data,W=pic.width;
+      const seam=v[a+12]+v[b+12]+v[c+12]>0,opposite=pixels[1-v[a+8]].data;
       for(let y=yy;y<=yy1;y++)for(let x=xx;x<=xx1;x++){
         const X=x+.5-A,Y=y+.5-B,s=(X*(F-B)-Y*(E-A))/det,t=(Y*(C-A)-X*(D-B))/det,r=1-s-t;
         if(s<-.00001||t<-.00001||r<-.00001)continue;
@@ -186,7 +187,16 @@ window.createStudioView=function createStudioView(canvas){
         const u=min(W-1,max(0,(W*(r*v[a+6]+s*v[b+6]+t*v[c+6]))|0));
         const w=min(W-1,max(0,(W*(r*v[a+7]+s*v[b+7]+t*v[c+7]))|0));
         const j=(w*W+u)*4,al=data[j+3]/255,light=r*p[a+3]+s*p[b+3]+t*p[c+3];
-        for(let n=0;n<3;n++)rgba[k*4+n]=(data[j+n]*al+base[n]*255*(1-al))*light;
+        // Match the WebGL seam blend only where the two UV charts meet.
+        if(seam){
+          const fade=r*v[a+12]+s*v[b+12]+t*v[c+12];
+          const ox=min(W-1,max(0,(W*(r*v[a+10]+s*v[b+10]+t*v[c+10]))|0));
+          const oy=min(W-1,max(0,(W*(r*v[a+11]+s*v[b+11]+t*v[c+11]))|0));
+          const o=(oy*W+ox)*4, main=al*(1-fade), back=opposite[o+3]*fade/255;
+          for(let n=0;n<3;n++)rgba[k*4+n]=(data[j+n]*main+opposite[o+n]*back+base[n]*255*(1-main-back))*light;
+        }else{
+          for(let n=0;n<3;n++)rgba[k*4+n]=(data[j+n]*al+base[n]*255*(1-al))*light;
+        }
         rgba[k*4+3]=255;
       }
     }
